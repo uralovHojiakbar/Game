@@ -12,8 +12,11 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     var cs = builder.Configuration.GetConnectionString("Default");
+
+    // Production'da env majburiy bo'lsin
     if (string.IsNullOrWhiteSpace(cs))
-        throw new InvalidOperationException("ConnectionStrings:Default is not set. Set env var ConnectionStrings__Default.");
+        throw new InvalidOperationException(
+            "ConnectionStrings:Default is not set. Set env var ConnectionStrings__Default.");
 
     opt.UseNpgsql(cs);
 });
@@ -34,16 +37,14 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-//
-// IMPORTANT for Render/Docker behind reverse proxy
-//
+// Render/Docker reverse proxy uchun
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 });
 
-// Auto migrate (portfolio uchun qulay)
-// NOTE: productionda ham ishlatish mumkin, lekin muammo bo‘lsa app yiqilmasin
+// Auto migrate (deploy paytida jadval yaratiladi)
+// Muammo bo'lsa logga chiqaradi, app yiqilmaydi
 try
 {
     using var scope = app.Services.CreateScope();
@@ -52,7 +53,6 @@ try
 }
 catch (Exception ex)
 {
-    // Render loglarda ko‘rinasiz
     app.Logger.LogError(ex, "Database migration failed.");
 }
 
@@ -62,14 +62,19 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Render TLS'ni o'zi boshqaradi. Bu middleware ba'zan warning/redirect loop qiladi.
+// Shuning uchun Production'da ishlatmaymiz.
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseStaticFiles();
 
 app.UseRouting();
 app.UseSession();
 
-// Map SignalR hub
+// SignalR
 app.MapHub<GameHub>("/hubs/game");
 
 app.MapControllerRoute(
