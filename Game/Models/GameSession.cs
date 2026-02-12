@@ -19,16 +19,16 @@ public class GameSession
 {
     public int Id { get; set; }
 
-    // Lobbyda chiroyli ko‘rinsin deb, join code
+   
     public string Code { get; set; } = "";
 
     public string HostName { get; set; } = "";
     public string? GuestName { get; set; }
 
-    // X = host, O = guest
-    public string Board { get; set; } = "---------"; // 9 char: X/O/-
+   
+    public string Board { get; set; } = "---------"; 
 
-    public char Turn { get; set; } = 'X'; // X starts
+    public char Turn { get; set; } = 'X'; 
 
     public GameStatus Status { get; set; } = GameStatus.Waiting;
     public GameResult Result { get; set; } = GameResult.None;

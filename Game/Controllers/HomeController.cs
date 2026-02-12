@@ -6,7 +6,7 @@ public class HomeController : Controller
 {
     public IActionResult Index()
     {
-        // Agar user name bor bo‘lsa to‘g‘ridan-to‘g‘ri lobbyga
+      
         var name = HttpContext.Session.GetString("player_name");
         if (!string.IsNullOrWhiteSpace(name))
             return RedirectToAction("Index", "Lobby");

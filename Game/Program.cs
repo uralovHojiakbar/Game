@@ -5,15 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// MVC
 builder.Services.AddControllersWithViews();
 
-// EF Core + PostgreSQL
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     var cs = builder.Configuration.GetConnectionString("Default");
 
-    // Production'da env majburiy bo'lsin
     if (string.IsNullOrWhiteSpace(cs))
         throw new InvalidOperationException(
             "ConnectionStrings:Default is not set. Set env var ConnectionStrings__Default.");
@@ -21,7 +18,6 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseNpgsql(cs);
 });
 
-// Session (username saqlash uchun)
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(opt =>
 {
@@ -32,19 +28,16 @@ builder.Services.AddSession(opt =>
     opt.IdleTimeout = TimeSpan.FromDays(30);
 });
 
-// SignalR
 builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-// Render/Docker reverse proxy uchun
+
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 });
 
-// Auto migrate (deploy paytida jadval yaratiladi)
-// Muammo bo'lsa logga chiqaradi, app yiqilmaydi
 try
 {
     using var scope = app.Services.CreateScope();
@@ -62,8 +55,6 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// Render TLS'ni o'zi boshqaradi. Bu middleware ba'zan warning/redirect loop qiladi.
-// Shuning uchun Production'da ishlatmaymiz.
 if (app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
@@ -74,7 +65,7 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();
 
-// SignalR
+
 app.MapHub<GameHub>("/hubs/game");
 
 app.MapControllerRoute(

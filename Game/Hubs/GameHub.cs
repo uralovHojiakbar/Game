@@ -14,7 +14,6 @@ public class GameHub : Hub
         _db = db;
     }
 
-    // client: connection.start -> invoke("JoinRoom", code, playerName)
     public async Task JoinRoom(string code, string playerName)
     {
         var session = await _db.GameSessions.FirstOrDefaultAsync(g => g.Code == code);
@@ -26,7 +25,7 @@ public class GameHub : Hub
 
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
 
-        // Hamma guruhga state yuboramiz
+ 
         await Clients.Group(code).SendAsync("GameUpdated", ToDto(session));
     }
 
@@ -59,7 +58,7 @@ public class GameHub : Hub
             return;
         }
 
-        // Kimning navbati?
+     
         var expectedPlayer = session.Turn == 'X' ? session.HostName : session.GuestName;
         if (expectedPlayer == null || !string.Equals(expectedPlayer, playerName, StringComparison.OrdinalIgnoreCase))
         {
@@ -67,7 +66,7 @@ public class GameHub : Hub
             return;
         }
 
-        // Cell bo‘shmi?
+       
         var board = session.Board.ToCharArray();
         if (board[cell] != '-')
         {
@@ -75,7 +74,7 @@ public class GameHub : Hub
             return;
         }
 
-        // Move yozamiz
+    
         board[cell] = session.Turn;
         session.Board = new string(board);
 
@@ -89,7 +88,7 @@ public class GameHub : Hub
             Cell = cell
         });
 
-        // Win/draw tekshir
+       
         var result = Evaluate(session.Board);
         if (result != GameResult.None)
         {
@@ -101,7 +100,7 @@ public class GameHub : Hub
         }
         else
         {
-            // navbat almashadi
+           
             session.Turn = session.Turn == 'X' ? 'O' : 'X';
         }
 
@@ -160,7 +159,7 @@ public class GameHub : Hub
 
     private static GameResult Evaluate(string board)
     {
-        // board length = 9
+       
         int[][] lines = new[]
         {
             new[]{0,1,2}, new[]{3,4,5}, new[]{6,7,8},

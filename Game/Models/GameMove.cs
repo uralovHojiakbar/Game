@@ -7,10 +7,10 @@ public class GameMove
     public int GameSessionId { get; set; }
     public GameSession? GameSession { get; set; }
 
-    public int MoveNumber { get; set; } // 1..n
+    public int MoveNumber { get; set; }
     public string PlayerName { get; set; } = "";
-    public char Symbol { get; set; } // X or O
-    public int Cell { get; set; } // 0..8
+    public char Symbol { get; set; } 
+    public int Cell { get; set; }
 
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
