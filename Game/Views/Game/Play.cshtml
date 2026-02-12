@@ -1,0 +1,57 @@
+﻿@{
+    ViewData["Title"] = "Game";
+    var player = (string)ViewBag.PlayerName;
+    var code = (string)ViewBag.Code;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <div class="small text-secondary">Game code</div>
+        <div class="h4 fw-bold mb-0">@code</div>
+    </div>
+    <a class="btn btn-outline-secondary" href="/Lobby">← Back to Lobby</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card p-3 shadow-sm">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div id="players" class="fw-semibold"></div>
+                <span id="badge" class="badge text-bg-secondary">Connecting…</span>
+            </div>
+
+            <div id="board" class="board">
+                @for (int i = 0; i < 9; i++)
+                {
+                    <button class="cell" data-cell="@i"> </button>
+                }
+            </div>
+
+            <div id="status" class="mt-3 text-secondary"></div>
+
+            <div class="mt-3 d-flex gap-2">
+                <button id="copyBtn" class="btn btn-sm btn-outline-primary">Copy code</button>
+                <button id="leaveBtn" class="btn btn-sm btn-outline-danger">Leave</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-3 shadow-sm">
+            <h5 class="fw-bold">How to play</h5>
+            <ul class="text-secondary mb-0">
+                <li>Host is <b>X</b>, Guest is <b>O</b>.</li>
+                <li>Moves sync instantly (SignalR).</li>
+                <li>Results are saved to PostgreSQL (stats).</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.__PLAYER_NAME__ = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(player));
+        window.__GAME_CODE__ = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(code));
+    </script>
+    <script src="~/js/game.js"></script>
+}

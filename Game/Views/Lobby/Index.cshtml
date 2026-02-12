@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Lobby";
+    var player = (string)ViewBag.PlayerName;
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card p-3 shadow-sm">
+            <h5 class="fw-bold mb-1">You</h5>
+            <div class="text-secondary mb-3">@player</div>
+
+            <div id="stats" class="stats-box">
+                <div class="placeholder-glow">
+                    <span class="placeholder col-7"></span>
+                </div>
+            </div>
+
+            <hr />
+
+            <button id="createBtn" class="btn btn-success w-100 mb-2">+ Create game</button>
+
+            <div class="input-group">
+                <input id="joinCode" class="form-control" placeholder="Enter code (e.g. A1B2C3)" maxlength="6" />
+                <button id="joinBtn" class="btn btn-outline-primary">Join</button>
+            </div>
+
+            <div class="small text-secondary mt-2">
+                Create a session and share the code with a friend — or join one from the list.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h4 class="fw-bold mb-0">Open sessions</h4>
+            <button id="refreshBtn" class="btn btn-sm btn-outline-secondary">Refresh</button>
+        </div>
+
+        <div id="sessions" class="vstack gap-2"></div>
+
+        <div id="empty" class="text-center text-secondary py-5 d-none">
+            No open sessions right now. Create one 😉
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.__PLAYER_NAME__ = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(player));
+    </script>
+    <script src="~/js/lobby.js"></script>
+}

@@ -1,0 +1,27 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+    var err = TempData["err"] as string;
+}
+
+<div class="hero card p-4 shadow-sm">
+    <h1 class="display-6 fw-bold mb-2">Play Tic-Tac-Toe Online</h1>
+    <p class="text-secondary mb-4">Enter a name and jump straight into multiplayer games. No passwords. No stress.</p>
+
+    @if (!string.IsNullOrWhiteSpace(err))
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <form method="post" action="/Home/SetName" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input name="name" class="form-control form-control-lg" placeholder="Your name (2-20 chars)" maxlength="20" required />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-primary btn-lg w-100">Enter Lobby</button>
+        </div>
+    </form>
+
+    <div class="mt-3 small text-secondary">
+        Tip: Use a unique name so your stats stay yours.
+    </div>
+</div>
