@@ -15,19 +15,51 @@ async function apiPost(url, body) {
     return data;
 }
 
-function sessionCard(s) {
-    return `
-    <div class="card p-3 shadow-sm session-card">
-      <div class="d-flex justify-content-between align-items-center">
-        <div>
-          <div class="fw-bold">${s.hostName}</div>
-          <div class="small text-secondary">Code: <span class="mono">${s.code}</span></div>
-          <div class="small text-secondary">Created: ${new Date(s.createdAtUtc).toLocaleString()}</div>
-        </div>
-        <button class="btn btn-primary" data-join="${s.code}">Join</button>
+const list = document.getElementById("sessions");
+const empty = document.getElementById("empty");
+
+let lastSignature = "";
+let inFlight = false;
+
+const rendered = new Map();
+
+function makeCardElement(s) {
+    const el = document.createElement("div");
+    el.className = "card p-3 shadow-sm session-card";
+    el.dataset.code = s.code;
+
+    el.innerHTML = `
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <div class="fw-bold" data-host></div>
+        <div class="small text-secondary">Code: <span class="mono" data-code></span></div>
+        <div class="small text-secondary">Created: <span data-created></span></div>
       </div>
+      <button class="btn btn-primary" data-join>Join</button>
     </div>
   `;
+
+    el.querySelector("[data-join]").addEventListener("click", async () => {
+        await join(s.code);
+    });
+
+    return el;
+}
+
+function updateCardElement(el, s) {
+    el.querySelector("[data-host]").textContent = s.hostName;
+    el.querySelector("[data-code]").textContent = s.code;
+    el.querySelector("[data-created]").textContent = new Date(s.createdAtUtc).toLocaleString();
+}
+
+function sessionSig(s) {
+
+    return `${s.code}|${s.hostName}|${s.status}|${s.createdAtUtc}`;
+}
+
+function fullListSignature(items) {
+ 
+    return items.map(sessionSig).join("||");
 }
 
 async function loadMe() {
@@ -47,25 +79,68 @@ async function loadMe() {
 }
 
 async function loadSessions() {
-    const list = document.getElementById("sessions");
-    const empty = document.getElementById("empty");
-    list.innerHTML = "";
+    if (inFlight) return;
+    inFlight = true;
 
-    const sessions = await apiGet("/api/sessions");
-    if (!sessions.length) {
-        empty.classList.remove("d-none");
-        return;
+    try {
+        const sessions = await apiGet("/api/sessions");
+
+       
+        if (!sessions.length) {
+            empty.classList.remove("d-none");
+            list.innerHTML = "";
+            rendered.clear();
+            lastSignature = "";
+            return;
+        } else {
+            empty.classList.add("d-none");
+        }
+
+        const sig = fullListSignature(sessions);
+        if (sig === lastSignature) return;
+        lastSignature = sig;
+
+        const incomingCodes = new Set(sessions.map(s => s.code));
+
+        for (const [code, info] of rendered.entries()) {
+            if (!incomingCodes.has(code)) {
+                info.el.remove();
+                rendered.delete(code);
+            }
+        }
+
+        const frag = document.createDocumentFragment();
+
+        for (const s of sessions) {
+            const code = s.code;
+            const sigItem = sessionSig(s);
+
+            let info = rendered.get(code);
+            if (!info) {
+                const el = makeCardElement(s);
+                updateCardElement(el, s);
+                info = { el, signature: sigItem };
+                rendered.set(code, info);
+            } else {
+                if (info.signature !== sigItem) {
+                    updateCardElement(info.el, s);
+                    info.signature = sigItem;
+                }
+            }
+
+            frag.appendChild(info.el);
+        }
+
+        const prevScroll = list.scrollTop;
+        list.replaceChildren(frag);
+        list.scrollTop = prevScroll;
+
+    } catch (e) {
+        console.error(e);
+       
+    } finally {
+        inFlight = false;
     }
-    empty.classList.add("d-none");
-
-    list.innerHTML = sessions.map(sessionCard).join("");
-
-    list.querySelectorAll("[data-join]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-            const code = btn.getAttribute("data-join");
-            await join(code);
-        });
-    });
 }
 
 async function create() {
@@ -84,9 +159,11 @@ async function join(code) {
 }
 
 document.getElementById("createBtn").addEventListener("click", () => create().catch(e => alert(e.message)));
-document.getElementById("refreshBtn").addEventListener("click", () => loadSessions().catch(e => alert(e.message)));
+document.getElementById("refreshBtn").addEventListener("click", () => loadSessions());
 document.getElementById("joinBtn").addEventListener("click", () => join(document.getElementById("joinCode").value).catch(e => alert(e.message)));
 
 loadMe();
 loadSessions();
-setInterval(loadSessions, 4000); // lobby auto refresh
+
+
+setInterval(loadSessions, 2000);
