@@ -12,7 +12,8 @@
         <div class="alert alert-danger">@err</div>
     }
 
-    <form method="post" action="/Home/SetName" class="row g-2 align-items-center">
+    <form method="post" asp-controller="Home" asp-action="SetName" class="row g-2 align-items-center">
+        @Html.AntiForgeryToken()
         <div class="col-md-6">
             <input name="name" class="form-control form-control-lg" placeholder="Your name (2-20 chars)" maxlength="20" required />
         </div>

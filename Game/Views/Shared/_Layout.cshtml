@@ -1,4 +1,9 @@
-﻿<!doctype html>
+﻿@{
+    var playerName = Context.Session.GetString("player_name");
+    bool hasName = !string.IsNullOrWhiteSpace(playerName);
+}
+
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -12,9 +17,14 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary">
         <div class="container">
             <a class="navbar-brand fw-bold" href="/">TicTacPro</a>
-            <div class="ms-auto d-flex gap-2">
-                <a class="btn btn-sm btn-outline-light" href="/Lobby">Lobby</a>
-                <a class="btn btn-sm btn-outline-warning" href="/Home/Logout">Change name</a>
+
+            <div class="ms-auto d-flex gap-2 align-items-center">
+                @if (hasName)
+                {
+                    <span class="text-light small opacity-75 me-2">Hi, @playerName</span>
+                    <a class="btn btn-sm btn-outline-light" href="/Lobby">Lobby</a>
+                    <a class="btn btn-sm btn-outline-warning" href="/Home/Logout">Change name</a>
+                }
             </div>
         </div>
     </nav>
@@ -24,10 +34,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-
     @RenderSection("Scripts", required: false)
 </body>
 </html>

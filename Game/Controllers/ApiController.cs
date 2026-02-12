@@ -9,7 +9,6 @@ namespace Game.Controllers;
 public class ApiController : Controller
 {
     private readonly AppDbContext _db;
-
     public ApiController(AppDbContext db) { _db = db; }
 
     private string? PlayerName => HttpContext.Session.GetString("player_name");
@@ -38,6 +37,9 @@ public class ApiController : Controller
     [HttpGet("sessions")]
     public async Task<IActionResult> Sessions()
     {
+        if (string.IsNullOrWhiteSpace(PlayerName))
+            return Unauthorized(new { error = "No name set." });
+
         var open = await _db.GameSessions
             .Where(g => g.Status == GameStatus.Waiting)
             .OrderByDescending(g => g.CreatedAtUtc)
