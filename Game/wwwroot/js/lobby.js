@@ -10,8 +10,9 @@ async function apiPost(url, body) {
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: body ? JSON.stringify(body) : null
     });
+
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((data && data.error) ? data.error : "Request failed");
+    if (!res.ok) throw new Error((data && data.error) ? data.error : (await res.text().catch(() => "Request failed")));
     return data;
 }
 
@@ -20,14 +21,13 @@ const empty = document.getElementById("empty");
 
 let lastSignature = "";
 let inFlight = false;
+let joinLock = false;
 
-const rendered = new Map();
+const rendered = new Map(); // code -> { el, signature }
 
-function makeCardElement(s) {
+function makeCardElement() {
     const el = document.createElement("div");
     el.className = "card p-3 shadow-sm session-card";
-    el.dataset.code = s.code;
-
     el.innerHTML = `
     <div class="d-flex justify-content-between align-items-center">
       <div>
@@ -38,27 +38,29 @@ function makeCardElement(s) {
       <button class="btn btn-primary" data-join>Join</button>
     </div>
   `;
-
-    el.querySelector("[data-join]").addEventListener("click", async () => {
-        await join(s.code);
-    });
-
     return el;
 }
 
 function updateCardElement(el, s) {
+    el.dataset.code = s.code;
     el.querySelector("[data-host]").textContent = s.hostName;
     el.querySelector("[data-code]").textContent = s.code;
-    el.querySelector("[data-created]").textContent = new Date(s.createdAtUtc).toLocaleString();
+
+    // UI uchun chiroyli ko‘rsatish mumkin, lekin signaturega qo‘shmaymiz
+    const dt = new Date(s.createdAtUtc);
+    el.querySelector("[data-created]").textContent = isNaN(dt.getTime())
+        ? (s.createdAtUtc ?? "")
+        : dt.toLocaleString();
 }
 
+// 🔧 IMPORTANT: createdAtUtc ni signaturega qo‘shmaymiz!
+// Aks holda format/millisec sababli har poll’da o‘zgarib ketishi mumkin.
 function sessionSig(s) {
-
-    return `${s.code}|${s.hostName}|${s.status}|${s.createdAtUtc}`;
+    return `${s.code}|${s.hostName}|${s.status}`;
 }
 
 function fullListSignature(items) {
- 
+    // Tartib o‘zgarishi ham renderga ta’sir qiladi
     return items.map(sessionSig).join("||");
 }
 
@@ -73,7 +75,8 @@ async function loadMe() {
         <span class="badge text-bg-secondary">D ${me.draws}</span>
       </div>
     `;
-    } catch {
+    } catch (e) {
+        console.error("GET /api/me failed:", e);
         stats.innerHTML = `<div class="text-danger small">Can't load stats</div>`;
     }
 }
@@ -85,7 +88,6 @@ async function loadSessions() {
     try {
         const sessions = await apiGet("/api/sessions");
 
-       
         if (!sessions.length) {
             empty.classList.remove("d-none");
             list.innerHTML = "";
@@ -102,6 +104,7 @@ async function loadSessions() {
 
         const incomingCodes = new Set(sessions.map(s => s.code));
 
+        // remove deleted
         for (const [code, info] of rendered.entries()) {
             if (!incomingCodes.has(code)) {
                 info.el.remove();
@@ -116,9 +119,25 @@ async function loadSessions() {
             const sigItem = sessionSig(s);
 
             let info = rendered.get(code);
+
             if (!info) {
-                const el = makeCardElement(s);
+                const el = makeCardElement();
                 updateCardElement(el, s);
+
+                const joinBtn = el.querySelector("[data-join]");
+                joinBtn.addEventListener("click", async () => {
+                    // double click / spamdan himoya
+                    if (joinLock) return;
+                    joinLock = true;
+                    joinBtn.disabled = true;
+                    try {
+                        await join(code);
+                    } finally {
+                        joinBtn.disabled = false;
+                        joinLock = false;
+                    }
+                });
+
                 info = { el, signature: sigItem };
                 rendered.set(code, info);
             } else {
@@ -136,8 +155,7 @@ async function loadSessions() {
         list.scrollTop = prevScroll;
 
     } catch (e) {
-        console.error(e);
-       
+        console.error("GET /api/sessions failed:", e);
     } finally {
         inFlight = false;
     }
@@ -158,12 +176,19 @@ async function join(code) {
     window.location.href = `/Game/Play?code=${encodeURIComponent(code)}`;
 }
 
-document.getElementById("createBtn").addEventListener("click", () => create().catch(e => alert(e.message)));
-document.getElementById("refreshBtn").addEventListener("click", () => loadSessions());
-document.getElementById("joinBtn").addEventListener("click", () => join(document.getElementById("joinCode").value).catch(e => alert(e.message)));
+document.getElementById("createBtn")
+    .addEventListener("click", () => create().catch(e => alert(e.message)));
+
+document.getElementById("refreshBtn")
+    .addEventListener("click", () => loadSessions());
+
+document.getElementById("joinBtn")
+    .addEventListener("click", () =>
+        join(document.getElementById("joinCode").value).catch(e => alert(e.message))
+    );
 
 loadMe();
 loadSessions();
 
-
+// 2 sekund poll OK, glitch bo‘lmaydi
 setInterval(loadSessions, 2000);
